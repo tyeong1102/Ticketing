@@ -1,7 +1,7 @@
 # 001. 공연 단건 조회 API
 
-- 상태: **초안** — Q1~Q3 결정 완료, 스펙 전체 확정 전
-- 다음 할 일: 응답 필드(3·4장), 범위(2장), 테스트 계획(6장) 검토 → 스펙 확정 → 변경 파일 목록 확인
+- 상태: **초안** — Q1~Q5 결정 완료, 스펙 전체 확정 전
+- 다음 할 일: 범위(2장), 데이터 모델·응답(3·4장), 테스트 계획(6장) 최종 검토 → 스펙 확정 → 변경 파일 목록 확인
 - 개발 단계: 1단계 "로컬에서 API 하나가 DB까지 동작"
 
 ## 1. 목적
@@ -36,7 +36,8 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 | created_at | DATETIME(6) | NOT NULL | 생성 시각 |
 | updated_at | DATETIME(6) | NOT NULL | 수정 시각 |
 
-- `running_time_minutes > 0`은 DB의 CHECK 제약으로도 막는다. (MySQL 8.0.16+에서 CHECK가 실제로 동작한다)
+- `running_time_minutes > 0`은 DB의 CHECK 제약으로도 막는다. (MySQL 8.0.16+에서 CHECK가 실제로 동작한다) 테스트 T4로 확인한다.
+- `created_at`, `updated_at`은 JPA Auditing이 주입된 `Clock`(Asia/Seoul) 기준 `LocalDateTime`으로 채운다. ([ADR 003](../decisions/003-timestamp-auditing-localdatetime.md))
 - 공연장은 2단계에서 `venue_id`로 추가한다. 지금 넣지 않아도 나중에 컬럼만 추가하면 되므로 확장을 막지 않는다.
 
 ## 4. API
@@ -77,7 +78,7 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 
 - ID가 `Long` 범위를 넘는 경우 (`/api/performances/99999999999999999999`) → 400
 - `description`이 NULL인 공연 → 200, `"description": null`
-- 서버 내부 오류(DB 연결 끊김 등) → 500. 응답에 스택 트레이스나 SQL을 노출하지 않는다.
+- 서버 내부 오류(DB 연결 끊김 등) → 500. 응답에 스택 트레이스나 SQL을 노출하지 않는다. (1단계 테스트 범위에서는 제외, Q5)
 
 ## 6. 테스트 계획
 
@@ -86,8 +87,10 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 | T1 | 통합 (MySQL) | 공연을 저장한 뒤 ID로 조회 | 200, 필드 값 일치 |
 | T2 | 통합 (MySQL) | 없는 ID로 조회 | 404, ProblemDetail 형식 |
 | T3 | 웹 계층 | ID에 `abc`, `0` 입력 | 400 |
+| T4 | 통합 (MySQL) | `running_time_minutes`가 0인 행을 SQL로 직접 INSERT | DB가 CHECK 제약 위반으로 거부 |
 
-- 1단계 완료 기준은 **T1 통과**다. T2, T3는 같은 단계에서 추가하는 것을 권장한다.
+- 1단계 완료 기준은 **T1 통과**다. T2~T4는 같은 단계에서 추가하는 것을 권장한다.
+- T4는 앱의 입력 검증을 거치지 않고 DB 제약만 확인하기 위해 엔티티 저장이 아니라 SQL로 직접 넣는다.
 - 테스트 이름은 규칙을 드러내는 한국어로 쓴다. 예: `존재하지_않는_공연을_조회하면_404를_반환한다`
 
 ## 7. 결정이 필요한 것
@@ -112,9 +115,19 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 - 감수한 점: 처리할 예외와 테스트가 늘어난다. "존재하지 않는 자원이니 404"라는 반론도 있으나, 이 프로젝트는 400으로 일관한다.
 - 확인 필요: Spring Boot 4에서 `@PathVariable` 검증 실패 시 발생하는 예외 종류는 구현 전에 공식 문서로 확인한다.
 
+### Q4. 생성·수정 시각 처리 → **결정: JPA Auditing + `LocalDateTime`(Asia/Seoul)**
+
+- 근거와 비교: [ADR 003](../decisions/003-timestamp-auditing-localdatetime.md)
+- `Clock` 빈 하나를 auditing과 도메인 시간 계산이 함께 쓴다.
+
+### Q5. 테스트 범위 → **결정: CHECK 제약 테스트는 포함(T4), 500 응답 테스트는 제외**
+
+- CHECK 제약: "규칙마다 DB 제약 + 테스트" 원칙에 따라 포함한다.
+- 500 응답: 1단계에서는 테스트하지 않는다. 응답에 내부 정보를 노출하지 않는다는 요구사항(5장)은 유지한다.
+
 ## 8. 확정 후 진행 순서 (참고)
 
-1. Q1~Q3 결정과 ADR 작성
+1. Q1~Q5 결정과 ADR 작성
 2. 변경 파일 목록 확인 (의존성, 마이그레이션, 엔티티, Repository, Service, Controller, 예외 처리, 테스트)
-3. T1~T3 테스트 작성 (사용자)
+3. T1~T4 테스트 작성 (사용자)
 4. 구현 → 테스트 통과 → 리뷰 → 커밋 → PR
