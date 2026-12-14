@@ -37,6 +37,7 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 | updated_at | DATETIME(6) | NOT NULL | 수정 시각 |
 
 - `running_time_minutes > 0`은 DB의 CHECK 제약으로도 막는다. (MySQL 8.0.16+에서 CHECK가 실제로 동작한다) 테스트 T4로 확인한다.
+- 수정 API는 범위 밖이라 지금은 `updated_at`이 바뀌지 않지만, 모든 엔티티가 공통 부모 엔티티를 쓰므로 유지한다.
 - `created_at`, `updated_at`은 JPA Auditing이 주입된 `Clock`(Asia/Seoul) 기준 `LocalDateTime`으로 채운다. ([ADR 003](../decisions/003-timestamp-auditing-localdatetime.md))
 - 공연장은 2단계에서 `venue_id`로 추가한다. 지금 넣지 않아도 나중에 컬럼만 추가하면 되므로 확장을 막지 않는다.
 
@@ -73,6 +74,7 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
   "instance": "/api/performances/999"
 }
 ```
+- `instance`를 Spring이 자동으로 채우는지는 구현 시 공식 문서로 확인한다. 자동으로 채워지지 않으면 직접 넣을지 그때 정한다.
 
 ## 5. 엣지 케이스
 
@@ -86,7 +88,7 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 |---|---|---|---|
 | T1 | 통합 (MySQL) | 공연을 저장한 뒤 ID로 조회 | 200, 필드 값 일치 |
 | T2 | 통합 (MySQL) | 없는 ID로 조회 | 404, ProblemDetail 형식 |
-| T3 | 웹 계층 | ID에 `abc`, `0` 입력 | 400 |
+| T3 | 웹 계층 | ID에 `abc`, `0`, `99999999999999999999`(Long 범위 초과) 입력 | 400 |
 | T4 | 통합 (MySQL) | `running_time_minutes`가 0인 행을 SQL로 직접 INSERT | DB가 CHECK 제약 위반으로 거부 |
 | T5 | 웹 계층 | Service가 예상하지 못한 예외(SQL이 담긴 메시지)를 던짐 | 500, ProblemDetail 형식, 응답에 예외 메시지·SQL·스택 트레이스 없음 |
 
