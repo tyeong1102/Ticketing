@@ -135,3 +135,4 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
 2. 변경 파일 목록 확인 (의존성, 마이그레이션, 엔티티, Repository, Service, Controller, 예외 처리, 테스트)
 3. T1~T5 테스트 작성 (사용자)
 4. 구현 → 테스트 통과 → 리뷰 → 커밋 → PR
+   - 브랜치: `feat/performance-query`. PR 설명에 이 기능과 함께 들어가는 **1단계 골격**(Flyway, Testcontainers, 예외 처리기, JPA Auditing·`Clock`, CI)과 ADR 003·004를 명시한다.
