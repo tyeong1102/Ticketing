@@ -100,6 +100,8 @@ class PerformanceIntegrationTest {
 				// ProblemDetail 형식인지 확인 (RFC 9457의 미디어 타입)
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
+				// instance: 어느 요청에서 난 오류인지 (스펙 4장)
+				.andExpect(jsonPath("$.instance").value("/api/performances/" + missingId))
 				// 문구 전체를 고정하면 문구만 바꿔도 테스트가 깨진다. 어떤 ID를 못 찾았는지만 확인한다.
 				.andExpect(jsonPath("$.detail", containsString(String.valueOf(missingId))));
 	}

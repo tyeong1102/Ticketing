@@ -74,7 +74,7 @@ Controller → Service → Repository → MySQL까지 요청 한 번이 끝까�
   "instance": "/api/performances/999"
 }
 ```
-- `instance`를 Spring이 자동으로 채우는지는 구현 시 공식 문서로 확인한다. 자동으로 채워지지 않으면 직접 넣을지 그때 정한다.
+- `instance`는 Spring이 자동으로 채우지 않아(구현 시 확인) 예외 처리기에서 요청 경로(쿼리 스트링 제외)로 채운다. T2, T3, T5에서 확인한다.
 
 ## 5. 엣지 케이스
 

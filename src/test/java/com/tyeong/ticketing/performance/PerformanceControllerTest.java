@@ -2,6 +2,7 @@ package com.tyeong.ticketing.performance;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -70,6 +71,7 @@ class PerformanceControllerTest {
 				.andExpect(status().isInternalServerError())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(500))
+				.andExpect(jsonPath("$.instance").value("/api/performances/1"))
 				// 막으려는 실수: 예외 처리기가 e.getMessage()를 detail에 그대로 넣는 것
 				.andExpect(content().string(not(containsString("SELECT"))))
 				.andExpect(content().string(not(containsString("Communications link failure"))))
@@ -91,7 +93,9 @@ class PerformanceControllerTest {
 		result.andExpect(status().isBadRequest())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.detail").exists());
+				.andExpect(jsonPath("$.detail").exists())
+				// 세 경우 모두 다른 예외로 들어오지만 instance는 똑같이 채워져야 한다
+				.andExpect(jsonPath("$.instance", startsWith("/api/performances/")));
 
 		// 입력 단계에서 걸러졌다면 Service는 한 번도 호출되지 않아야 한다.
 		then(performanceService).shouldHaveNoInteractions();
