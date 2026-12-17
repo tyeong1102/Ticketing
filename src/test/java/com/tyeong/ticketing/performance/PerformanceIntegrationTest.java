@@ -3,6 +3,7 @@ package com.tyeong.ticketing.performance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.tyeong.ticketing.TestcontainersConfiguration;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,6 +46,10 @@ class PerformanceIntegrationTest {
 	@Autowired
 	JdbcTemplate jdbcTemplate;
 
+	// ADR 003 규칙 2: LocalDateTime.now()는 인자 없이 부르지 않는다. 앱과 같은 Clock(Asia/Seoul)을 쓴다.
+	@Autowired
+	Clock clock;
+
 	// T1
 	@Test
 	void 공연을_저장한_뒤_ID로_조회하면_200과_공연_정보를_반환한다() throws Exception {
@@ -64,6 +70,21 @@ class PerformanceIntegrationTest {
 				// 엔티티를 그대로 반환하는 실수를 잡는다.
 				.andExpect(jsonPath("$.createdAt").doesNotExist())
 				.andExpect(jsonPath("$.updatedAt").doesNotExist());
+	}
+
+	// T6
+	@Test
+	void 설명이_없는_공연을_조회하면_description을_null로_반환한다() throws Exception {
+		// given: description이 NULL인 공연 (스펙 5장 엣지 케이스)
+		Long id = insertPerformance("설명 없는 공연", null, 90);
+
+		// when & then
+		mockMvc.perform(get("/api/performances/{performanceId}", id))
+				.andExpect(status().isOk())
+				// 필드가 빠지는 것과 null로 오는 것은 다르다. 스펙은 "description": null을 요구한다.
+				// hasJsonPath()는 값이 null이어도 키가 있으면 통과하고, 키가 없으면 실패한다.
+				.andExpect(jsonPath("$.description").hasJsonPath())
+				.andExpect(jsonPath("$.description").value(nullValue()));
 	}
 
 	// T2
@@ -103,7 +124,7 @@ class PerformanceIntegrationTest {
 	 * created_at·updated_at은 NOT NULL이라 직접 채운다 (JPA Auditing을 거치지 않으므로).
 	 */
 	private Long insertPerformance(String title, String description, int runningTimeMinutes) {
-		LocalDateTime now = LocalDateTime.now();
+		LocalDateTime now = LocalDateTime.now(clock);
 		// Map.of()는 null 값을 넣으면 예외가 나서, description(NULL 허용)을 그대로 넣으려고 HashMap을 쓴다.
 		Map<String, Object> row = new HashMap<>();
 		row.put("title", title);
