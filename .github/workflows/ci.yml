@@ -1,0 +1,36 @@
+# push와 PR마다 깨끗한 Ubuntu 머신에서 빌드와 전체 테스트를 실행한다.
+# Testcontainers가 MySQL 8.4 컨테이너를 직접 띄우므로 DB 설정이나 secret이 필요 없다 (ADR 002).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # 한국어 테스트 이름으로 보고서 파일을 만들기 때문에 UTF-8 로케일이 필요하다.
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: 테스트
+        run: ./gradlew test
+
+      - name: 테스트 보고서 업로드 (실패 시)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
