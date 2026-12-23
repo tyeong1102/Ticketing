@@ -1,6 +1,5 @@
 package com.tyeong.ticketing.common.exception;
 
-import com.tyeong.ticketing.performance.exception.PerformanceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import org.slf4j.Logger;
@@ -33,9 +32,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-	/** 404: 없는 공연 */
-	@ExceptionHandler(PerformanceNotFoundException.class)
-	public ProblemDetail handlePerformanceNotFound(PerformanceNotFoundException ex, HttpServletRequest request) {
+	/** 404: 없는 자원 (공연, 회차 등) */
+	@ExceptionHandler(NotFoundException.class)
+	public ProblemDetail handleNotFound(NotFoundException ex, HttpServletRequest request) {
 		return withInstance(ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage()), request);
 	}
 

@@ -10,11 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.tyeong.ticketing.TestcontainersConfiguration;
+import com.tyeong.ticketing.support.TestData;
 import java.sql.SQLException;
 import java.time.Clock;
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,7 +21,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -121,26 +118,10 @@ class PerformanceIntegrationTest {
 						e -> assertThat(e.getErrorCode()).isEqualTo(3819));
 	}
 
-	/**
-	 * performance 테이블에 한 행을 넣고 생성된 ID를 돌려준다.
-	 * created_at·updated_at은 NOT NULL이라 직접 채운다 (JPA Auditing을 거치지 않으므로).
-	 */
+	/** 공연장을 만들고 그곳의 공연 한 건을 넣는다. */
 	private Long insertPerformance(String title, String description, int runningTimeMinutes) {
-		LocalDateTime now = LocalDateTime.now(clock);
-		// Map.of()는 null 값을 넣으면 예외가 나서, description(NULL 허용)을 그대로 넣으려고 HashMap을 쓴다.
-		Map<String, Object> row = new HashMap<>();
-		row.put("title", title);
-		row.put("description", description);
-		row.put("running_time_minutes", runningTimeMinutes);
-		row.put("created_at", now);
-		row.put("updated_at", now);
-
-		Number key = new SimpleJdbcInsert(jdbcTemplate)
-				.withTableName("performance")
-				.usingColumns("title", "description", "running_time_minutes", "created_at", "updated_at")
-				.usingGeneratedKeyColumns("id")
-				.executeAndReturnKey(row);
-		return key.longValue();
+		TestData data = new TestData(jdbcTemplate, clock);
+		return data.performance(data.venue(), title, description, runningTimeMinutes);
 	}
 
 }
