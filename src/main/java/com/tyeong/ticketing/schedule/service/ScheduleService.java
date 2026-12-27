@@ -7,6 +7,8 @@ import com.tyeong.ticketing.schedule.dto.ScheduleSeatsResponse;
 import com.tyeong.ticketing.schedule.exception.ScheduleNotFoundException;
 import com.tyeong.ticketing.schedule.repository.ScheduleRepository;
 import com.tyeong.ticketing.schedule.repository.ScheduleSeatRepository;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,12 +19,14 @@ public class ScheduleService {
 	private final PerformanceRepository performanceRepository;
 	private final ScheduleRepository scheduleRepository;
 	private final ScheduleSeatRepository scheduleSeatRepository;
+	private final Clock clock;
 
 	public ScheduleService(PerformanceRepository performanceRepository, ScheduleRepository scheduleRepository,
-			ScheduleSeatRepository scheduleSeatRepository) {
+			ScheduleSeatRepository scheduleSeatRepository, Clock clock) {
 		this.performanceRepository = performanceRepository;
 		this.scheduleRepository = scheduleRepository;
 		this.scheduleSeatRepository = scheduleSeatRepository;
+		this.clock = clock;
 	}
 
 	@Transactional(readOnly = true)
@@ -39,7 +43,8 @@ public class ScheduleService {
 		if (!scheduleRepository.existsById(scheduleId)) {
 			throw new ScheduleNotFoundException(scheduleId);
 		}
-		return ScheduleSeatsResponse.of(scheduleId, scheduleSeatRepository.findAllWithSeat(scheduleId));
+		return ScheduleSeatsResponse.of(scheduleId, scheduleSeatRepository.findAllWithSeat(scheduleId),
+				LocalDateTime.now(clock));
 	}
 
 }

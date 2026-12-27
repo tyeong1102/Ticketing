@@ -38,6 +38,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return withInstance(ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage()), request);
 	}
 
+	/** 409: 현재 상태와 충돌 (이미 선점된 좌석 등) */
+	@ExceptionHandler(ConflictException.class)
+	public ProblemDetail handleConflict(ConflictException ex, HttpServletRequest request) {
+		return withInstance(ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage()), request);
+	}
+
 	/** 400: 타입 변환 실패 (예: /api/performances/abc, Long 범위 초과) */
 	@Override
 	protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
@@ -46,7 +52,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return handleExceptionInternal(ex, body, headers, status, request);
 	}
 
-	/** 400: @PathVariable 등 메서드 파라미터 검증 실패 (예: @Positive 위반). 문구는 제약 어노테이션의 message를 쓴다. */
+	/** 400: @PathVariable·@RequestHeader·@RequestBody 검증 실패 (예: @Positive 위반). 문구는 제약 어노테이션의 message를 쓴다. */
 	@Override
 	protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {

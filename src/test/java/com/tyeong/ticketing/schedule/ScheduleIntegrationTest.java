@@ -81,7 +81,8 @@ class ScheduleIntegrationTest {
 				.andExpect(jsonPath("$.seats[2].section").value("A"))
 				.andExpect(jsonPath("$.seats[2].row").value("2"))
 				.andExpect(jsonPath("$.seats[2].number").value(1))
-				.andExpect(jsonPath("$.seats[2].price").value(100_000));
+				.andExpect(jsonPath("$.seats[2].price").value(100_000))
+				.andExpect(jsonPath("$.seats[2].status").value("AVAILABLE"));
 	}
 
 	// T2
