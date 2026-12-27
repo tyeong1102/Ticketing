@@ -120,6 +120,7 @@ docker compose up -d      # MySQL 8.4
    - 판단 기준: "나중에 이 변경을 설명할 일이 있는가?"
    - `docs/ai-log.md`: 기능 작업 중의 기록은 해당 기능 PR에 포함한다. 프로젝트 세팅처럼 기능과 무관한 기록은 `main`에 직접 커밋한다.
    - 커밋 메시지는 Conventional Commits 형식: `feat: 좌석 선점 API 추가`
+   - 커밋 작성자(author)는 사용자, Claude는 `Co-Authored-By`로 남긴다. 클라우드 세션은 기본 작성자가 Claude이므로 첫 커밋 전에 `git config --local author.name`/`author.email`을 설정한다. 이메일은 기존 커밋의 GitHub noreply 주소를 쓴다.
    - PR 설명: 무엇을 / 왜 / 어떻게 검증했는지
 
 ## 의사결정 기록 (ADR)
