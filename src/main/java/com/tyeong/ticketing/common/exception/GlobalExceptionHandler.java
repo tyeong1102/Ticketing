@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,6 +43,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(ConflictException.class)
 	public ProblemDetail handleConflict(ConflictException ex, HttpServletRequest request) {
 		return withInstance(ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage()), request);
+	}
+
+	/**
+	 * 503: 락 대기 시간 초과 또는 교착. 요청이 틀린 것이 아니라 지금 처리하지 못한 것이므로 다시 시도하면 된다.
+	 * 좌석이 선점됐는지 확인하지 못한 상태라 409와 구분한다.
+	 */
+	@ExceptionHandler(PessimisticLockingFailureException.class)
+	public ProblemDetail handleLockFailure(PessimisticLockingFailureException ex, HttpServletRequest request) {
+		log.warn("락을 얻지 못함: {} {}", request.getMethod(), request.getRequestURI(), ex);
+		return withInstance(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+				"요청이 많아 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."), request);
 	}
 
 	/** 400: 타입 변환 실패 (예: /api/performances/abc, Long 범위 초과) */
