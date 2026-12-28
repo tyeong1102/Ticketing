@@ -4,7 +4,10 @@ import com.tyeong.ticketing.schedule.domain.ScheduleSeat;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ScheduleSeatRepository extends JpaRepository<ScheduleSeat, Long> {
@@ -20,6 +23,7 @@ public interface ScheduleSeatRepository extends JpaRepository<ScheduleSeat, Long
 	List<ScheduleSeat> findAllWithSeat(Long scheduleId);
 
 	/** 다른 회차의 좌석 ID가 섞여 있으면 그 좌석은 결과에서 빠진다. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	List<ScheduleSeat> findByScheduleIdAndIdIn(Long scheduleId, Collection<Long> ids);
 
 	/** 이 회차에서 사용자가 지금 선점하고 있는 좌석. 만료된 것은 뺀다. */
